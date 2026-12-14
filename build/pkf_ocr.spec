@@ -25,7 +25,7 @@ datas = [
     (str(ROOT / "licences"), "licences"),
     (str(model_src), "models/ocria-nano"),
 ]
-binaries, hiddenimports = [], ["brand", "engine", "winfix", "startlog"]
+binaries, hiddenimports = [], ["brand", "engine", "winfix", "startlog", "winhooks"]
 for pkg in ("liteparse", "webview"):
     d, b, h = collect_all(pkg)
     datas += d

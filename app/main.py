@@ -192,6 +192,11 @@ def _check_renderer() -> bool:
             "Ask IT to install \"Microsoft Edge WebView2 Runtime (Evergreen)\" from Microsoft, "
             "then open the app again.\n\nLog file:\n" + str(startlog.LOG_PATH))
         return False
+    try:
+        import winhooks
+        winhooks.install()
+    except Exception:
+        startlog.log.exception("could not install window diagnostics")
     return True
 
 
@@ -236,7 +241,7 @@ def window_test(out_path: str) -> int:
 
         window.events.loaded += lambda: threading.Thread(target=on_loaded, daemon=True).start()
         threading.Thread(target=watchdog, daemon=True).start()
-        webview.start()
+        webview.start(storage_path=str(startlog.LOG_PATH.parent / "webview"))
     except Exception as e:
         import traceback
         result.update(ok=False, error=repr(e), trace=traceback.format_exc())
@@ -268,8 +273,11 @@ def main():
     window.events.shown += lambda: startlog.step("window shown")
     window.events.closed += lambda: startlog.step("window closed")
     icon = engine.resource_dir() / "assets" / "icon.png"
-    startlog.step("starting window")
-    webview.start(icon=str(icon) if icon.exists() else None, debug=bool(os.environ.get("CCOCR_DEBUG")))
+    # A fixed, writable WebView2 data folder (the default is a temp folder that some PCs restrict).
+    storage = startlog.LOG_PATH.parent / "webview"
+    startlog.step(f"starting window (WebView2 data: {storage})")
+    webview.start(icon=str(icon) if icon.exists() else None, debug=bool(os.environ.get("CCOCR_DEBUG")),
+                  storage_path=str(storage))
     startlog.step("exit")
 
 

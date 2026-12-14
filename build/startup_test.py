@@ -40,5 +40,8 @@ print(out.read_text() if out.exists() else "no self-test output")
 log = Path(os.environ.get("LOCALAPPDATA", "")) / "PKF OCR" / "pkf-ocr.log"
 print("---- app log ----\n" + (log.read_text(errors="replace")[-6000:] if log.exists() else "(no log)"))
 ok = code == 0 and out.exists() and json.loads(out.read_text()).get("ok")
+if mode == "--windowtest" and ok and log.exists():
+    ok = "WebView2 browser ready" in log.read_text(errors="replace")  # diagnostics hooks ran
+    print("diagnostic hooks:", "logged" if ok else "MISSING")
 print("PASS" if ok else f"FAIL (exit {code})")
 sys.exit(0 if ok else 1)

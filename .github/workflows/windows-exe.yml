@@ -37,6 +37,9 @@ jobs:
       - name: Start-up test - downloaded copy WITH the fix
         run: python build/startup_test.py dist/PKF-OCR
 
+      - name: Window test - open the real window from a downloaded copy
+        run: python build/startup_test.py dist/PKF-OCR --window
+
       - name: Build installer
         run: |
           choco install innosetup --no-progress -y

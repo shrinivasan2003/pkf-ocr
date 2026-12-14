@@ -1,0 +1,46 @@
+name: Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Pull OCRia-nano model (Windows ONNX Runtime)
+        run: python -c "from liteparse import models; models.pull('ocria-nano')"
+
+      - name: Build app folder
+        run: pyinstaller build/pkf_ocr.spec --noconfirm --distpath dist --workpath build/work
+
+      - name: Smoke test (OCR with the bundled model)
+        run: python build/smoke_test.py dist/PKF-OCR
+
+      - name: Build installer
+        run: |
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" build\installer.iss
+
+      - name: Zip portable build
+        run: Compress-Archive -Path dist/PKF-OCR -DestinationPath dist/PKF-OCR-portable.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PKF-OCR-windows
+          path: |
+            dist/PKF-OCR-Setup-*.exe
+            dist/PKF-OCR-portable.zip
+          retention-days: 30

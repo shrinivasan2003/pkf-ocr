@@ -1,0 +1,6 @@
+.venv/
+.venv-win/
+build/work/
+dist/
+__pycache__/
+LlamaIndex_OCRia-nano_licence_request.md

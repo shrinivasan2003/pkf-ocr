@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self'">
+<title>PKF OCR</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="assets/pkf-logo.png" alt="PKF Sridhar &amp; Santhanam LLP">
+  <div class="divider"></div>
+  <div class="title">
+    <div class="app-name">PKF OCR</div>
+    <div class="app-sub">Document text and table extraction · runs offline on this computer</div>
+  </div>
+  <button class="ghost" id="aboutBtn" hidden>About &amp; licence</button>
+</header>
+<div class="eval" id="evalBar" hidden></div>
+
+<main class="layout">
+  <aside class="side">
+    <div class="actions">
+      <button class="primary" id="openBtn">Open files</button>
+      <button id="folderBtn">Open folder</button>
+    </div>
+    <div class="drop" id="drop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div>Drop PDFs or scans here</div>
+      <small>PDF, PNG, JPG, TIFF · folders too</small>
+    </div>
+    <label class="field">
+      <span>Pages <em>(optional, e.g. 1-3,5)</em></span>
+      <input id="pages" placeholder="All pages" autocomplete="off">
+    </label>
+    <div class="queue-head">
+      <span>Documents</span>
+      <button class="link" id="clearBtn">Clear</button>
+    </div>
+    <ul class="queue" id="queue"><li class="empty">No documents yet</li></ul>
+    <button id="saveAllBtn" disabled>Save all (Markdown + Excel)</button>
+  </aside>
+
+  <section class="main">
+    <div class="doc-head">
+      <div>
+        <div class="doc-name" id="docName">Open a document to begin</div>
+        <div class="doc-meta" id="docMeta"></div>
+      </div>
+      <div class="tools">
+        <button id="copyBtn" disabled>Copy</button>
+        <div class="menu">
+          <button id="saveBtn" disabled>Save as…</button>
+          <div class="menu-list" id="saveMenu" hidden>
+            <button data-kind="xlsx">Excel — tables (.xlsx)</button>
+            <button data-kind="md">Markdown (.md)</button>
+            <button data-kind="txt">Plain text, layout kept (.txt)</button>
+            <button data-kind="json">JSON with positions (.json)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="result" class="on">Result</button>
+      <button data-tab="markdown">Markdown</button>
+      <button data-tab="text">Plain text</button>
+      <button data-tab="page">Page image</button>
+    </nav>
+    <div class="pane" id="pane-result"><div class="placeholder">Extracted text and tables appear here.</div></div>
+    <div class="pane" id="pane-markdown" hidden><pre id="mdOut"></pre></div>
+    <div class="pane" id="pane-text" hidden><pre id="txtOut"></pre></div>
+    <div class="pane" id="pane-page" hidden>
+      <div class="pager"><button id="prevPg">‹</button><span id="pgLabel">Page 1</span><button id="nextPg">›</button></div>
+      <div class="page-wrap"><img id="pageImg" alt=""></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span id="footFirm">PKF Sridhar &amp; Santhanam LLP</span>
+  <span id="footCredit"></span>
+</footer>
+
+<dialog id="about">
+  <h2>PKF OCR</h2>
+  <p id="aboutVer"></p>
+  <p>Built for PKF Sridhar &amp; Santhanam LLP. Documents are read on this computer only; nothing is uploaded.</p>
+  <p id="aboutCredit"></p>
+  <p><button class="link" id="modelLink"></button></p>
+  <details><summary>OCRia-nano Model License</summary><pre id="licText"></pre></details>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

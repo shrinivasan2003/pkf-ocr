@@ -64,7 +64,14 @@ exe = EXE(
     version=str(ROOT / "build" / "version_info.txt") if is_win else None,
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="PKF-OCR", upx=False)
+extra = []
+if is_win:
+    # Same app with a console and the loader's own trace, for diagnosing PCs where the app
+    # does not open. Run it via "Troubleshoot PKF OCR.bat" so the window stays open.
+    extra.append(EXE(
+        pyz, a.scripts, [], exclude_binaries=True, name="PKF-OCR-debug", console=True, debug="all",
+        icon=str(APP / "assets" / "icon.ico"), version=str(ROOT / "build" / "version_info.txt"), upx=False))
+coll = COLLECT(exe, *extra, a.binaries, a.datas, name="PKF-OCR", upx=False)
 
 if sys.platform == "darwin":
     app = BUNDLE(
@@ -78,4 +85,7 @@ if sys.platform == "darwin":
 if is_win:
     # Let .NET Framework load pythonnet's DLL even if Windows marked the files as downloaded.
     import shutil
-    shutil.copy(ROOT / "build" / "PKF-OCR.exe.config", Path(DISTPATH) / "PKF-OCR" / "PKF-OCR.exe.config")
+    out = Path(DISTPATH) / "PKF-OCR"
+    shutil.copy(ROOT / "build" / "PKF-OCR.exe.config", out / "PKF-OCR.exe.config")
+    shutil.copy(ROOT / "build" / "PKF-OCR.exe.config", out / "PKF-OCR-debug.exe.config")
+    shutil.copy(ROOT / "build" / "troubleshoot.bat", out / "Troubleshoot PKF OCR.bat")

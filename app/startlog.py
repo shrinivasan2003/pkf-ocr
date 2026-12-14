@@ -49,14 +49,19 @@ except OSError:
 _fh = open(LOG_PATH, "a", encoding="utf-8", buffering=1)
 faulthandler.enable(_fh)  # native crashes (access violations) still leave a trace
 
-# A windowed (no console) build has sys.stdout / sys.stderr = None.
-if sys.stdout is None or getattr(sys, "frozen", False):
-    sys.stdout = _fh
-if sys.stderr is None or getattr(sys, "frozen", False):
-    sys.stderr = _fh
+# PKF-OCR-debug.exe: the console build used for troubleshooting — log to the console as well.
+DEBUG_BUILD = "debug" in Path(sys.executable).stem.lower() and sys.stdout is not None
 
+# A windowed (no console) build has sys.stdout / sys.stderr = None.
+if not DEBUG_BUILD:
+    if sys.stdout is None or getattr(sys, "frozen", False):
+        sys.stdout = _fh
+    if sys.stderr is None or getattr(sys, "frozen", False):
+        sys.stderr = _fh
+
+_handlers = [logging.StreamHandler(_fh)] + ([logging.StreamHandler(sys.stdout)] if DEBUG_BUILD else [])
 logging.basicConfig(
-    level=logging.INFO, stream=_fh, force=True,
+    level=logging.INFO, handlers=_handlers, force=True,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logging.getLogger("pywebview").setLevel(logging.DEBUG)
 log = logging.getLogger("pkf-ocr")
@@ -104,5 +109,7 @@ def _thread_excepthook(args):
 sys.excepthook = _excepthook
 threading.excepthook = _thread_excepthook
 
+if DEBUG_BUILD:
+    print(f"Log file: {LOG_PATH}", flush=True)
 step(f"{APP} starting — python {sys.version.split()[0]}, frozen={getattr(sys, 'frozen', False)}, "
      f"exe={sys.executable}, platform={sys.platform}, cwd={os.getcwd()}")

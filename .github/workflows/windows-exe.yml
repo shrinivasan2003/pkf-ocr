@@ -40,6 +40,16 @@ jobs:
       - name: Window test - open the real window from a downloaded copy
         run: python build/startup_test.py dist/PKF-OCR --window
 
+      - name: Troubleshooting build - console copy runs and prints its steps
+        run: |
+          $p = Start-Process -FilePath dist\PKF-OCR\PKF-OCR-debug.exe -ArgumentList "--selftest","dbg.json" -NoNewWindow -PassThru -RedirectStandardOutput dbg-out.txt -RedirectStandardError dbg-err.txt
+          if (-not $p.WaitForExit(90000)) { taskkill /F /T /PID $p.Id; throw "debug exe hung" }
+          Get-Content dbg-out.txt | Select-Object -Last 15
+          Get-Content dbg-err.txt | Select-Object -First 10
+          Get-Content dbg.json
+          if ($p.ExitCode -ne 0) { throw "debug exe failed: $($p.ExitCode)" }
+          if (-not (Test-Path "dist\PKF-OCR\Troubleshoot PKF OCR.bat")) { throw "bat missing" }
+
       - name: Build installer
         run: |
           choco install innosetup --no-progress -y

@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -46,14 +47,16 @@ jobs:
           Get-ChildItem "$env:RUNNER_TEMP/nofix" -Recurse -File | ForEach-Object {
             Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
           $env:PKF_OCR_NO_UNBLOCK = "1"
-          $p = Start-Process "$env:RUNNER_TEMP/nofix/PKF-OCR.exe" -ArgumentList "--selftest","$env:RUNNER_TEMP/nofix.json" -Wait -PassThru
-          Get-Content "$env:RUNNER_TEMP/nofix.json"
+          $p = Start-Process "$env:RUNNER_TEMP/nofix/PKF-OCR.exe" -ArgumentList "--selftest","$env:RUNNER_TEMP/nofix.json" -PassThru
+          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; Write-Host "Hung on an error dialog: the crash reproduces without the fix"; exit 1 }
+          Get-Content "$env:RUNNER_TEMP/nofix.json" -ErrorAction SilentlyContinue
           exit $p.ExitCode
 
       - name: Self-test on the downloaded-style copy (window toolkit + model)
         shell: pwsh
         run: |
-          $p = Start-Process "$env:RUNNER_TEMP/motw/PKF-OCR.exe" -ArgumentList "--selftest","$env:RUNNER_TEMP/st.json" -Wait -PassThru
+          $p = Start-Process "$env:RUNNER_TEMP/motw/PKF-OCR.exe" -ArgumentList "--selftest","$env:RUNNER_TEMP/st.json" -PassThru
+          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; Write-Host "FAIL: app hung (error dialog?)"; exit 1 }
           Get-Content "$env:RUNNER_TEMP/st.json"
           if ($p.ExitCode -ne 0) { exit 1 }
 

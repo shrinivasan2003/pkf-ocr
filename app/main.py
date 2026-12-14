@@ -6,7 +6,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-import webview
+import winfix
+
+_UNBLOCKED = winfix.unblock_bundle()  # before webview loads pythonnet
+
+import webview  # noqa: E402
 from webview.dom import DOMEventHandler
 
 import brand
@@ -146,7 +150,25 @@ def _bind_drop(window, api):
     window.dom.document.events.drop += DOMEventHandler(on_drop, prevent_default=True)
 
 
+def selftest(out_path: str) -> int:
+    """`PKF-OCR.exe --selftest result.json`: load the window toolkit (pythonnet on Windows)
+    and the OCR model without opening a window. Used by the build to catch start-up failures."""
+    result = {"unblocked": _UNBLOCKED}
+    try:
+        import importlib
+        result["gui"] = importlib.import_module("webview.guilib").initialize().__name__
+        result["engine"] = engine.engine_status()
+        result["ok"] = bool(result["engine"]["ok"])
+    except Exception as e:  # report, don't crash
+        import traceback
+        result.update(ok=False, error=repr(e), trace=traceback.format_exc())
+    Path(out_path).write_text(json.dumps(result, indent=1), encoding="utf-8")
+    return 0 if result["ok"] else 1
+
+
 def main():
+    if len(sys.argv) >= 3 and sys.argv[1] == "--selftest":
+        sys.exit(selftest(sys.argv[2]))
     api = Api()
     window = webview.create_window(
         brand.APP_NAME + (" — Evaluation" if brand.EVALUATION and brand.SHOW_EVALUATION_BANNER else ""),

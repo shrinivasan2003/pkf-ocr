@@ -25,7 +25,7 @@ datas = [
     (str(ROOT / "licences"), "licences"),
     (str(model_src), "models/ocria-nano"),
 ]
-binaries, hiddenimports = [], ["brand", "engine"]
+binaries, hiddenimports = [], ["brand", "engine", "winfix"]
 for pkg in ("liteparse", "webview"):
     d, b, h = collect_all(pkg)
     datas += d
@@ -74,3 +74,8 @@ if sys.platform == "darwin":
         bundle_identifier="com.pkfss.ocr",
         info_plist={"CFBundleShortVersionString": brand.APP_VERSION, "NSHighResolutionCapable": True},
     )
+
+if is_win:
+    # Let .NET Framework load pythonnet's DLL even if Windows marked the files as downloaded.
+    import shutil
+    shutil.copy(ROOT / "build" / "PKF-OCR.exe.config", Path(DISTPATH) / "PKF-OCR" / "PKF-OCR.exe.config")

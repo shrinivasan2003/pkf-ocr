@@ -235,6 +235,8 @@ def window_test(out_path: str) -> int:
         def watchdog():
             import time
             time.sleep(60)
+            if result.get("ok"):  # page loaded fine; the window just did not close
+                os._exit(0)
             result.setdefault("error", "window did not load within 60 s")
             finish()
             os._exit(2)

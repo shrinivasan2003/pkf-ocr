@@ -30,35 +30,12 @@ jobs:
       - name: Smoke test (OCR with the bundled model)
         run: python build/smoke_test.py dist/PKF-OCR
 
-      - name: Mark a copy as downloaded (Mark of the Web on every file)
-        shell: pwsh
-        run: |
-          Copy-Item dist/PKF-OCR "$env:RUNNER_TEMP/motw" -Recurse
-          Get-ChildItem "$env:RUNNER_TEMP/motw" -Recurse -File | ForEach-Object {
-            Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
-          Get-Item "$env:RUNNER_TEMP/motw/_internal/pythonnet/runtime/Python.Runtime.dll" -Stream Zone.Identifier
-
-      - name: Diagnostic - without the fix (expected to fail if the runner enforces the mark)
+      - name: Diagnostic - downloaded copy WITHOUT the fix (expected to fail)
         continue-on-error: true
-        shell: pwsh
-        run: |
-          Copy-Item "$env:RUNNER_TEMP/motw" "$env:RUNNER_TEMP/nofix" -Recurse
-          Remove-Item "$env:RUNNER_TEMP/nofix/PKF-OCR.exe.config"
-          Get-ChildItem "$env:RUNNER_TEMP/nofix" -Recurse -File | ForEach-Object {
-            Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
-          $env:PKF_OCR_NO_UNBLOCK = "1"
-          $p = Start-Process "$env:RUNNER_TEMP/nofix/PKF-OCR.exe" -ArgumentList "--selftest","$env:RUNNER_TEMP/nofix.json" -PassThru
-          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; Write-Host "Hung on an error dialog: the crash reproduces without the fix"; exit 1 }
-          Get-Content "$env:RUNNER_TEMP/nofix.json" -ErrorAction SilentlyContinue
-          exit $p.ExitCode
+        run: python build/startup_test.py dist/PKF-OCR --no-fix
 
-      - name: Self-test on the downloaded-style copy (window toolkit + model)
-        shell: pwsh
-        run: |
-          $p = Start-Process "$env:RUNNER_TEMP/motw/PKF-OCR.exe" -ArgumentList "--selftest","$env:RUNNER_TEMP/st.json" -PassThru
-          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; Write-Host "FAIL: app hung (error dialog?)"; exit 1 }
-          Get-Content "$env:RUNNER_TEMP/st.json"
-          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Start-up test - downloaded copy WITH the fix
+        run: python build/startup_test.py dist/PKF-OCR
 
       - name: Build installer
         run: |
